@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 
+
 def main() -> None:
-    print("S?n s�ng. Ch?y giao di?n v?i l?nh: streamlit run app.py")
+    print("Sẵn sàng. Chạy giao diện với lệnh: streamlit run app.py")
 
 
 if __name__ == "__main__":

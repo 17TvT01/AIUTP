@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import sys
 import tempfile
@@ -85,8 +85,8 @@ class NoduleApp(QMainWindow):
 
         self.analysis_tab = QWidget()
         self.training_tab = QWidget()
-        self.tabs.addTab(self.analysis_tab, "Phan tich")
-        self.tabs.addTab(self.training_tab, "Huan luyen")
+        self.tabs.addTab(self.analysis_tab, "Phân tích")
+        self.tabs.addTab(self.training_tab, "Huấn luyện")
 
         self._build_analysis_tab()
         self._build_training_tab()
@@ -95,7 +95,7 @@ class NoduleApp(QMainWindow):
     def _setup_menu(self) -> None:
         menubar = self.menuBar()
         file_menu = menubar.addMenu("File")
-        open_action = QAction("Mo thu muc DICOM", self)
+        open_action = QAction("Mở thư mục DICOM", self)
         open_action.triggered.connect(self._browse_dicom_dir)
         file_menu.addAction(open_action)
 
@@ -103,43 +103,42 @@ class NoduleApp(QMainWindow):
     def _build_analysis_tab(self) -> None:
         layout = QVBoxLayout()
 
-        source_group = QGroupBox("Nguon du lieu")
+        source_group = QGroupBox("Nguồn dữ liệu")
         source_form = QFormLayout()
 
         self.dicom_path_edit = QLineEdit()
-        dicom_button = QPushButton("Chon...")
+        dicom_button = QPushButton("Chọn...")
         dicom_button.clicked.connect(self._browse_dicom_dir)
         dicom_box = QHBoxLayout()
         dicom_box.addWidget(self.dicom_path_edit)
         dicom_box.addWidget(dicom_button)
         dicom_container = QWidget()
         dicom_container.setLayout(dicom_box)
-        source_form.addRow("Thu muc DICOM / ZIP", dicom_container)
+        source_form.addRow("Thư mục DICOM / ZIP", dicom_container)
 
         self.xml_path_edit = QLineEdit()
-        xml_button = QPushButton("Chon...")
+        xml_button = QPushButton("Chọn...")
         xml_button.clicked.connect(self._browse_xml_file)
         xml_box = QHBoxLayout()
         xml_box.addWidget(self.xml_path_edit)
         xml_box.addWidget(xml_button)
         xml_container = QWidget()
         xml_container.setLayout(xml_box)
-        source_form.addRow("XML anot (tuy chon)", xml_container)
+        source_form.addRow("XML anot (tùy chọn)", xml_container)
 
         self.checkpoint_path_edit = QLineEdit()
-        checkpoint_button = QPushButton("Chon...")
+        checkpoint_button = QPushButton("Chọn...")
         checkpoint_button.clicked.connect(self._browse_checkpoint_file)
         ck_box = QHBoxLayout()
         ck_box.addWidget(self.checkpoint_path_edit)
         ck_box.addWidget(checkpoint_button)
         ck_container = QWidget()
         ck_container.setLayout(ck_box)
-        source_form.addRow("Checkpoint mo hinh", ck_container)
+        source_form.addRow("Checkpoint mô hình", ck_container)
 
         source_group.setLayout(source_form)
-        layout.addWidget(source_group)
 
-        settings_group = QGroupBox("Thiet lap")
+        settings_group = QGroupBox("Thiết lập")
         settings_form = QFormLayout()
         self.threshold_slider = QSlider(Qt.Orientation.Horizontal)
         self.threshold_slider.setRange(10, 90)
@@ -151,30 +150,38 @@ class NoduleApp(QMainWindow):
         threshold_box.addWidget(self.threshold_label)
         threshold_container = QWidget()
         threshold_container.setLayout(threshold_box)
-        settings_form.addRow("Nguong xac suat", threshold_container)
+        settings_form.addRow("Ngưỡng xác suất", threshold_container)
 
         self.min_voxels_spin = QSpinBox()
         self.min_voxels_spin.setRange(1, 5000)
         self.min_voxels_spin.setValue(50)
-        settings_form.addRow("Voxel toi thieu", self.min_voxels_spin)
+        settings_form.addRow("Voxel tối thiểu", self.min_voxels_spin)
         settings_group.setLayout(settings_form)
-        layout.addWidget(settings_group)
 
-        self.run_button = QPushButton("Phan tich")
+        controls_layout = QHBoxLayout()
+        controls_layout.addWidget(source_group, stretch=2)
+        controls_layout.addWidget(settings_group, stretch=1)
+        layout.addLayout(controls_layout)
+
+
+        self.run_button = QPushButton("Phân tích")
         self.run_button.clicked.connect(self._on_run_analysis)
         layout.addWidget(self.run_button)
 
-        self.status_label = QLabel("Chua chay phan tich.")
+        self.status_label = QLabel("Chưa chạy phân tích.")
         layout.addWidget(self.status_label)
 
-        content_layout = QHBoxLayout()
+        results_group = QGroupBox("Kết quả")
+        results_layout = QHBoxLayout()
+        results_group.setLayout(results_layout)
+
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(["ID", "Voxel", "Z", "Y", "X", "Malignancy"])
         self.table.horizontalHeader().setStretchLastSection(True)
-        content_layout.addWidget(self.table, stretch=1)
+        results_layout.addWidget(self.table, stretch=1)
 
         image_panel = QVBoxLayout()
-        self.image_label = QLabel("Chua co anh")
+        self.image_label = QLabel("Chưa có ảnh")
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         image_panel.addWidget(self.image_label)
 
@@ -183,13 +190,13 @@ class NoduleApp(QMainWindow):
         self.slice_slider.setRange(0, 0)
         self.slice_slider.valueChanged.connect(self._on_slice_changed)
         slice_box = QHBoxLayout()
-        self.slice_label = QLabel("Slice: 0")
+        self.slice_label = QLabel("Lát cắt: 0")
         slice_box.addWidget(self.slice_label)
         slice_box.addWidget(self.slice_slider)
         image_panel.addLayout(slice_box)
 
-        content_layout.addLayout(image_panel, stretch=1)
-        layout.addLayout(content_layout)
+        results_layout.addLayout(image_panel, stretch=1)
+        layout.addWidget(results_group)
 
         self.analysis_tab.setLayout(layout)
 
@@ -197,32 +204,32 @@ class NoduleApp(QMainWindow):
     def _build_training_tab(self) -> None:
         layout = QVBoxLayout()
 
-        data_group = QGroupBox("Du lieu huan luyen")
+        data_group = QGroupBox("Dữ liệu huấn luyện")
         data_form = QFormLayout()
         self.train_data_edit = QLineEdit()
-        data_button = QPushButton("Chon...")
+        data_button = QPushButton("Chọn...")
         data_button.clicked.connect(self._browse_train_data)
         data_box = QHBoxLayout()
         data_box.addWidget(self.train_data_edit)
         data_box.addWidget(data_button)
         data_container = QWidget()
         data_container.setLayout(data_box)
-        data_form.addRow("Thu muc du lieu", data_container)
+        data_form.addRow("Thư mục dữ liệu", data_container)
 
         self.train_checkpoint_edit = QLineEdit(str(Path("checkpoints/unet3d.pt")))
-        out_button = QPushButton("Luu tai...")
+        out_button = QPushButton("Lưu tại...")
         out_button.clicked.connect(self._browse_save_checkpoint)
         out_box = QHBoxLayout()
         out_box.addWidget(self.train_checkpoint_edit)
         out_box.addWidget(out_button)
         out_container = QWidget()
         out_container.setLayout(out_box)
-        data_form.addRow("Checkpoint xuat", out_container)
+        data_form.addRow("Checkpoint xuất", out_container)
 
         data_group.setLayout(data_form)
         layout.addWidget(data_group)
 
-        params_group = QGroupBox("Sieu tham so")
+        params_group = QGroupBox("Siêu tham số")
         params_form = QGridLayout()
 
         params_form.addWidget(QLabel("Epoch"), 0, 0)
@@ -262,7 +269,7 @@ class NoduleApp(QMainWindow):
         params_group.setLayout(params_form)
         layout.addWidget(params_group)
 
-        self.train_button = QPushButton("Bat dau huan luyen")
+        self.train_button = QPushButton("Bắt đầu huấn luyện")
         self.train_button.clicked.connect(self._on_start_training)
         layout.addWidget(self.train_button)
 
@@ -274,29 +281,29 @@ class NoduleApp(QMainWindow):
 
     # --------- helpers ---------
     def _browse_dicom_dir(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Chon thu muc DICOM")
+        path = QFileDialog.getExistingDirectory(self, "Chọn thư mục DICOM")
         if path:
             self.dicom_path_edit.setText(path)
 
     def _browse_xml_file(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Chon file XML", filter="XML Files (*.xml)")
+        path, _ = QFileDialog.getOpenFileName(self, "Chọn tệp XML", filter="XML Files (*.xml)")
         if path:
             self.xml_path_edit.setText(path)
 
     def _browse_checkpoint_file(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Chon checkpoint", filter="PyTorch checkpoint (*.pt *.pth)")
+        path, _ = QFileDialog.getOpenFileName(self, "Chọn checkpoint", filter="PyTorch checkpoint (*.pt *.pth)")
         if path:
             self.checkpoint_path_edit.setText(path)
 
     def _browse_train_data(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Chon thu muc du lieu")
+        path = QFileDialog.getExistingDirectory(self, "Chọn thư mục dữ liệu")
         if path:
             self.train_data_edit.setText(path)
 
     def _browse_save_checkpoint(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Chon noi luu checkpoint",
+            "Chọn nơi lưu checkpoint",
             str(Path("checkpoints/unet3d.pt")),
             "PyTorch checkpoint (*.pt *.pth)",
         )
@@ -307,7 +314,7 @@ class NoduleApp(QMainWindow):
         self.threshold_label.setText(f"{value / 100:.2f}")
 
     def _on_slice_changed(self, value: int) -> None:
-        self.slice_label.setText(f"Slice: {value}")
+        self.slice_label.setText(f"Lát cắt: {value}")
         if self.volume is not None and self.mask is not None:
             pixmap = self._slice_to_pixmap(self.volume, self.mask, value)
             self.image_label.setPixmap(pixmap)
@@ -315,7 +322,7 @@ class NoduleApp(QMainWindow):
     def _on_run_analysis(self) -> None:
         dicom_path = self.dicom_path_edit.text().strip()
         if not dicom_path:
-            QMessageBox.warning(self, "Thieu du lieu", "Hay chon thu muc DICOM hoac file ZIP.")
+            QMessageBox.warning(self, "Thiếu dữ liệu", "Hãy chọn thư mục DICOM hoặc file ZIP.")
             return
 
         xml_text = self.xml_path_edit.text().strip()
@@ -324,7 +331,7 @@ class NoduleApp(QMainWindow):
         min_voxels = self.min_voxels_spin.value()
 
         try:
-            self.status_label.setText("Dang xu ly...")
+            self.status_label.setText("Đang xử lý...")
             QApplication.processEvents()
             volume, mask, summary = self._run_pipeline(
                 Path(dicom_path),
@@ -334,11 +341,11 @@ class NoduleApp(QMainWindow):
                 min_voxels,
             )
         except Exception as exc:  # pragma: no cover - UI feedback
-            QMessageBox.critical(self, "Loi", str(exc))
-            self.status_label.setText("Phan tich that bai.")
+            QMessageBox.critical(self, "Lỗi", str(exc))
+            self.status_label.setText("Phân tích thất bại.")
             return
 
-        self.status_label.setText(f"Phat hien {len(summary)} not.")
+        self.status_label.setText(f"Phát hiện {len(summary)} nốt.")
         self.volume = volume
         self.mask = mask
         self.summary = summary
@@ -352,7 +359,7 @@ class NoduleApp(QMainWindow):
             self.image_label.setPixmap(pixmap)
         else:
             self.slice_slider.setEnabled(False)
-            self.image_label.setText("Khong co du lieu anh.")
+            self.image_label.setText("Không có dữ liệu ảnh.")
 
     def _run_pipeline(
         self,
@@ -381,7 +388,7 @@ class NoduleApp(QMainWindow):
         try:
             nodules = postprocess_nodules(binary_mask, min_voxels=min_voxels)
         except ImportError as exc:
-            raise RuntimeError("Can cai scipy de hau xu ly.") from exc
+            raise RuntimeError("Cần cài scipy để hậu xử lý.") from exc
         summary = analyze_nodules(nodules, annotations, meta)
         return volume_np, binary_mask, summary
 
@@ -425,12 +432,12 @@ class NoduleApp(QMainWindow):
 
     def _on_start_training(self) -> None:
         if self.training_thread and self.training_thread.isRunning():
-            QMessageBox.information(self, "Dang huan luyen", "Tien trinh khac dang chay.")
+            QMessageBox.information(self, "Đang huấn luyện", "Tiến trình khác đang chạy.")
             return
 
         data_dir = self.train_data_edit.text().strip()
         if not data_dir:
-            QMessageBox.warning(self, "Thieu du lieu", "Hay chon thu muc LIDC.")
+            QMessageBox.warning(self, "Thiếu dữ liệu", "Hãy chọn thư mục LIDC.")
             return
 
         try:
@@ -446,12 +453,12 @@ class NoduleApp(QMainWindow):
                 checkpoint=Path(self.train_checkpoint_edit.text()),
             )
         except ValueError as exc:
-            QMessageBox.warning(self, "Tham so sai", str(exc))
+            QMessageBox.warning(self, "Tham số sai", str(exc))
             return
 
         self.train_button.setEnabled(False)
         self.train_log.clear()
-        self.train_log.append("Bat dau huan luyen...")
+        self.train_log.append("Bắt đầu huấn luyện...")
 
         self.training_worker = TrainingWorker(config)
         self.training_thread = QThread()
@@ -473,13 +480,13 @@ class NoduleApp(QMainWindow):
         self.train_log.append(message)
 
     def _on_training_finished(self, history: dict) -> None:
-        self.train_log.append("\nHoan tat huan luyen!")
-        self.train_log.append(f"Checkpoint luu tai: {self.train_checkpoint_edit.text()}")
+        self.train_log.append("\nHoàn tất huấn luyện!")
+        self.train_log.append(f"Checkpoint lưu tại: {self.train_checkpoint_edit.text()}")
         self.train_button.setEnabled(True)
 
     def _on_training_failed(self, error: str) -> None:
-        self.train_log.append(f"Loi: {error}")
-        QMessageBox.critical(self, "Huon luyen that bai", error)
+        self.train_log.append(f"Lỗi: {error}")
+        QMessageBox.critical(self, "Huấn luyện thất bại", error)
         self.train_button.setEnabled(True)
 
     def _cleanup_training_thread(self) -> None:
